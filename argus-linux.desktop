@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Argus
+GenericName=Task Manager
+Comment=Linux task manager with live /proc data
+Exec=argus-linux
+Icon=argus
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;monitor;performance;

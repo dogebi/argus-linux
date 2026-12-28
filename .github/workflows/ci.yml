@@ -1,0 +1,42 @@
+name: Linux smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK3 Python bindings
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 python3-gi-cairo xvfb ffmpeg
+
+      - name: Byte-compile
+        run: python3 -m py_compile argus_linux.py
+
+      - name: Headless smoke run + screenshot
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1300x860x24 &
+          sleep 1
+          DISPLAY=:99 GDK_BACKEND=x11 WAYLAND_DISPLAY= ARGUS_LANG=ko ARGUS_THEME=light \
+            python3 argus_linux.py > run.log 2>&1 &
+          APP=$!
+          sleep 7
+          kill -0 "$APP"
+          DISPLAY=:99 ffmpeg -y -loglevel error -f x11grab -video_size 1300x860 -i :99 -frames:v 1 screenshot.png
+          cat run.log
+          kill "$APP" || true
+          test -s screenshot.png
+
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: argus-linux-screenshot
+          path: screenshot.png
+          if-no-files-found: error
